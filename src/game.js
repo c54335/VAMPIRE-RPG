@@ -529,19 +529,19 @@ export function update(state, dt, keys, mouseAngle, onLevelUp, onDeath) {
 
   // ── 移動（旋風斬期間鎖定 WASD）─────────────────────────
   // WASD 對應螢幕方向，逆等距投影轉回世界座標
-  // 螢幕右 = 世界 (+x+y)，螢幕左 = 世界 (-x-y)
-  // 螢幕上 = 世界 (-x+y)，螢幕下 = 世界 (+x-y)  (各除以 sqrt(2) 正規化)
   let mx=0,my=0;
   if (player.dashTimer<=0 && !player.whirlActive) {
-    let sx=0,sy=0; // 螢幕方向輸入
-    if (keys['ArrowLeft'] ||keys['a']||keys['A']) sx-=1;
-    if (keys['ArrowRight']||keys['d']||keys['D']) sx+=1;
-    if (keys['ArrowUp']   ||keys['w']||keys['W']) sy-=1;
-    if (keys['ArrowDown'] ||keys['s']||keys['S']) sy+=1;
-    // 逆等距：螢幕 (sx,sy) → 世界 (mx,my)
-    // 等距正向: screen_x = (wx-wy)*ISO_X, screen_y = (wx+wy)*ISO_Y
-    // 逆推:     wx = (sx/ISO_X + sy/ISO_Y) / 2
-    //           wy = (sy/ISO_Y - sx/ISO_X) / 2
+    let sx=0,sy=0;
+    if (keys._touchMoveX !== undefined && keys._touchMoveX !== 0) {
+      // 手機搖桿：已經是螢幕方向的單位向量
+      sx = keys._touchMoveX;
+      sy = keys._touchMoveY;
+    } else {
+      if (keys['ArrowLeft'] ||keys['a']||keys['A']) sx-=1;
+      if (keys['ArrowRight']||keys['d']||keys['D']) sx+=1;
+      if (keys['ArrowUp']   ||keys['w']||keys['W']) sy-=1;
+      if (keys['ArrowDown'] ||keys['s']||keys['S']) sy+=1;
+    }
     const IX=0.866, IY=0.5;
     mx = (sx/IX + sy/IY) / 2;
     my = (sy/IY - sx/IX) / 2;
