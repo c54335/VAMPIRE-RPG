@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>IRON DARK — 中世紀倖存者</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:#0a0a0f;overflow:hidden;font-family:'Courier New',monospace;}
+    canvas{display:block;cursor:crosshair;}
+    #ui{position:absolute;top:0;left:0;width:100%;pointer-events:none;}
+    #hud{display:flex;justify-content:space-between;align-items:flex-start;padding:20px 28px;}
+
+    .bar-label{font-size:20px;letter-spacing:3px;margin-bottom:5px;}
+    #hp-bar-wrap{background:#1a0000;border:2px solid #800000;border-radius:6px;width:380px;height:34px;overflow:hidden;}
+    #hp-bar{height:100%;background:linear-gradient(90deg,#cc0000,#ff4444);transition:width .15s;}
+    #exp-bar-wrap{background:#0a0a00;border:2px solid #554400;border-radius:4px;width:380px;height:14px;margin-top:7px;overflow:hidden;}
+    #exp-bar{height:100%;background:linear-gradient(90deg,#885500,#ffcc00);transition:width .3s;}
+    #level-badge{color:#ff6600;font-size:22px;margin-top:7px;text-shadow:0 0 8px #ff6600;}
+    #cd-wrap{display:flex;align-items:center;gap:10px;margin-top:7px;}
+    #cd-label{color:#884488;font-size:20px;}
+    #cd-bar-wrap{background:#110011;border:2px solid #440044;border-radius:4px;width:345px;height:12px;overflow:hidden;}
+    #cd-bar{height:100%;background:linear-gradient(90deg,#880088,#ee44ee);}
+
+    #skills{display:flex;gap:14px;margin-top:14px;}
+    .skill-box{border:2px solid #440066;padding:9px 14px;border-radius:6px;font-size:18px;min-width:96px;text-align:center;transition:all .15s;}
+    .skill-key{font-size:26px;font-weight:bold;display:block;}
+    .skill-name{font-size:14px;color:#886699;display:block;margin-top:2px;}
+    .skill-cd{font-size:16px;display:block;margin-top:3px;}
+
+    #stats{color:#cc8800;font-size:24px;text-align:right;text-shadow:0 0 6px #cc8800;}
+
+    /* BOSS 血條 */
+    #boss-bar-section{
+      display:none;position:absolute;top:0;left:50%;transform:translateX(-50%);
+      width:600px;padding:14px 20px;text-align:center;pointer-events:none;
+    }
+    #boss-name{color:#ff2222;font-size:20px;letter-spacing:4px;text-shadow:0 0 10px #880000;margin-bottom:8px;}
+    #boss-hp-wrap{background:#1a0000;border:2px solid #660000;border-radius:6px;height:28px;overflow:hidden;}
+    #boss-hp-bar{height:100%;width:100%;transition:width .1s;}
+    #boss-hp-text{color:#ff4444;font-size:14px;margin-top:5px;letter-spacing:1px;}
+
+    #kill-counter{position:absolute;bottom:24px;left:28px;color:#660000;font-size:22px;text-shadow:0 0 8px #330000;}
+    #timer-display{position:absolute;bottom:24px;right:28px;color:#555;font-size:22px;}
+
+    #overlay{
+      position:absolute;top:0;left:0;width:100%;height:100%;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      background:rgba(0,0,0,0.88);color:#cc3300;pointer-events:all;
+    }
+    #overlay h1{font-size:96px;letter-spacing:10px;text-shadow:0 0 30px #cc0000,0 0 60px #660000;margin-bottom:12px;}
+    #overlay .subtitle{color:#553300;letter-spacing:6px;font-size:30px;margin-bottom:10px;}
+    #overlay .keys{color:#666;font-size:20px;margin-bottom:36px;line-height:2.2;text-align:center;}
+    #overlay button{
+      background:#1a0000;border:2px solid #cc0000;color:#ff4444;
+      padding:22px 72px;font-size:34px;cursor:pointer;font-family:'Courier New';letter-spacing:6px;transition:all .2s;
+    }
+    #overlay button:hover{background:#330000;box-shadow:0 0 30px #cc0000;}
+
+    #upgrade-panel{
+      position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+      background:rgba(5,0,10,0.97);border:2px solid #660044;
+      padding:44px;width:860px;display:none;pointer-events:all;z-index:100;
+    }
+    #upgrade-panel h2{color:#cc44cc;text-align:center;font-size:38px;letter-spacing:8px;margin-bottom:32px;text-shadow:0 0 16px #880088;}
+    .upgrade-card{background:#0d000d;border:2px solid #440044;padding:24px 28px;margin-bottom:14px;cursor:pointer;transition:all .15s;}
+    .upgrade-card:hover{border-color:#cc44cc;background:#1a001a;box-shadow:0 0 18px #660066;}
+    .upgrade-card h3{color:#ff88ff;font-size:26px;margin-bottom:6px;}
+    .upgrade-card p{color:#888;font-size:20px;}
+  </style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="hud">
+    <div>
+      <div class="bar-label" style="color:#cc0000;text-shadow:0 0 8px #660000">❤ HP</div>
+      <div id="hp-bar-wrap"><div id="hp-bar" style="width:100%"></div></div>
+      <div id="exp-bar-wrap"><div id="exp-bar" style="width:0%"></div></div>
+      <div id="level-badge">LV 1 — 0 / 100 EXP</div>
+      <div id="cd-wrap">
+        <span id="cd-label">⚔ 普攻</span>
+        <div id="cd-bar-wrap"><div id="cd-bar" style="width:100%"></div></div>
+      </div>
+      <div id="skills">
+        <div class="skill-box" id="skill-whirl">
+          <span class="skill-key">Q</span>
+          <span class="skill-name">旋風斬</span>
+          <span class="skill-cd" id="whirl-cd">就緒</span>
+        </div>
+        <div class="skill-box" id="skill-rage">
+          <span class="skill-key">E</span>
+          <span class="skill-name">狂怒</span>
+          <span class="skill-cd" id="rage-cd">就緒</span>
+        </div>
+        <div class="skill-box" id="skill-dash">
+          <span class="skill-key">SPC</span>
+          <span class="skill-name">閃避</span>
+          <span class="skill-cd" id="dash-cd">就緒</span>
+        </div>
+      </div>
+    </div>
+    <div id="stats">KILLS: <span id="kills">0</span><br>WAVE: <span id="wave">1</span></div>
+  </div>
+
+  <!-- BOSS 血條（畫面正上方） -->
+  <div id="boss-bar-section">
+    <div id="boss-name">☠ BOSS</div>
+    <div id="boss-hp-wrap"><div id="boss-hp-bar"></div></div>
+    <div id="boss-hp-text"></div>
+  </div>
+
+  <div id="kill-counter">☠ SLAIN: <span id="kc">0</span></div>
+  <div id="timer-display">⏱ <span id="tc">0:00</span></div>
+</div>
+
+<div id="overlay">
+  <h1>IRON DARK</h1>
+  <p class="subtitle">中世紀倖存者</p>
+  <div class="keys">
+    WASD 移動　｜　自動普攻（滑鼠方向）<br>
+    Q 按住預覽，放開 旋風斬　｜　E 狂怒　｜　空白鍵 閃避<br>
+    Wave 5 / 10 / 15... BOSS 出現
+  </div>
+  <button id="start-btn">▶ 開始遊戲</button>
+</div>
+
+<div id="upgrade-panel">
+  <h2>⚡ 升級選擇</h2>
+  <div id="upgrade-options"></div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
